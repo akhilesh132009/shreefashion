@@ -1,0 +1,193 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Shree Fashion | Jaipur</title>
+
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<header class="header">
+  <a href="#home" class="logo">SHREE <span>FASHION</span></a>
+
+  <nav>
+    <a href="#home">Home</a>
+    <a href="#collection">Collection</a>
+    <a href="#about">About</a>
+    <a href="#contact">Contact</a>
+  </nav>
+
+  <button class="cart-button" onclick="openCart()">
+    Cart (<span id="cartCount">0</span>)
+  </button>
+</header>
+
+<section class="hero" id="home">
+  <div class="hero-content">
+    <p class="small-title">WELCOME TO SHREE FASHION</p>
+
+
+    <h1>Your style, our tradition,<br>Traditional Fashion</h1>
+
+    <p>
+      Discover beautiful traditional outfits,
+      designer suits and lehengas for every occasion.
+    </p>
+
+    <a href="#collection" class="btn">Explore Collection</a>
+
+    <h3>Beautiful Styles Under ₹1,500</h3>
+  </div>
+</section>
+
+<section class="intro">
+  <p>TRADITION • STYLE • ELEGANCE</p>
+  <h2>Welcome to Shree Fashion</h2>
+  <p>Traditional designs made for your special moments.</p>
+</section>
+
+<section class="collection" id="collection">
+  <h2>Our Collection</h2>
+  <p class="subtitle">Choose your favourite style</p>
+
+  <div class="products" id="products"></div>
+</section>
+
+<section class="about" id="about">
+  <h2>Made for Your Special Moments</h2>
+
+  <p>
+    Find traditional outfits, designer wear and custom stitching
+    at Shree Fashion. Choose your favourite style and contact us.
+  </p>
+
+  <a href="https://wa.me/919414820640" class="btn">
+    Contact on WhatsApp
+  </a>
+</section>
+
+<section class="contact" id="contact">
+  <h2>Visit Shree Fashion</h2>
+
+  <p>Jobner, Jaipur, Rajasthan</p>
+  <p>Phone: 9414820640</p>
+  <p>Instagram: @shree_fashion_jaipur</p>
+
+  <a href="https://www.instagram.com/shree_fashion_jaipur/">
+    Visit Instagram
+  </a>
+</section>
+
+<footer>
+  <p>© 2026 Shree Fashion. All Rights Reserved.</p>
+</footer>
+
+<!-- Cart Background -->
+<div
+  class="cart-overlay"
+  id="cartOverlay"
+  onclick="closeCart()">
+</div>
+
+<!-- Shopping Cart -->
+<aside class="cart-panel" id="cartPanel">
+
+  <button class="close-button" onclick="closeCart()">×</button>
+
+  <h2>Your Shopping Cart</h2>
+
+  <div id="cartItems"></div>
+
+  <div class="cart-bottom">
+    <h3>Total: ₹<span id="cartTotal">0</span></h3>
+
+    <button class="btn full-button" onclick="showCheckout()">
+      Proceed to Checkout
+    </button>
+  </div>
+
+</aside>
+
+<!-- Checkout Form -->
+<div class="checkout-overlay" id="checkoutOverlay">
+
+  <div class="checkout-box">
+
+    <button class="close-button" onclick="closeCheckout()">×</button>
+
+    <h2>Customer Details</h2>
+
+    <p>Please enter your delivery information.</p>
+
+    <form id="checkoutForm">
+
+      <label for="customerName">Full Name</label>
+      <input
+        type="text"
+        id="customerName"
+        placeholder="Enter your full name"
+        required>
+
+      <label for="customerPhone">Mobile Number</label>
+      <input
+        type="tel"
+        id="customerPhone"
+        placeholder="10 digit mobile number"
+        pattern="[0-9]{10}"
+        maxlength="10"
+        required>
+
+      <label for="customerEmail">Email Address</label>
+      <input
+        type="email"
+        id="customerEmail"
+        placeholder="Enter your email"
+        required>
+
+      <label for="customerAddress">Full Address</label>
+      <textarea
+        id="customerAddress"
+        placeholder="House number, street, city and PIN code"
+        required></textarea>
+
+      <h3>Payment Method</h3>
+
+      <label class="payment-option">
+        <input
+          type="radio"
+          name="payment"
+          value="Cash on Delivery"
+          checked>
+        Cash on Delivery
+      </label>
+
+      <label class="payment-option">
+        <input
+          type="radio"
+          name="payment"
+          value="Online Payment">
+        Online Payment
+      </label>
+
+      <h3>
+        Order Total: ₹<span id="checkoutTotal">0</span>
+      </h3>
+
+      <button type="submit" class="btn full-button">
+        Place Order
+      </button>
+
+    </form>
+
+  </div>
+</div>
+
+<script src="script.js"></script>
+
+</body>
+</html>
