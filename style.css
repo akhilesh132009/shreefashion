@@ -649,3 +649,20 @@ footer {
     padding: 10px 12px;
   }
 }
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo img {
+  width: 54px;
+  height: 50px;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.logo-text span {
+  color: #a45c42;
+}
