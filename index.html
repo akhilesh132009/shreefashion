@@ -73,8 +73,8 @@
     at Shree Fashion. Choose your favourite style and contact us.
   </p>
 
-  <a href="https://wa.me/919414820640" class="btn">
-    Contact on WhatsApp
+  <a href="#collection" class="btn">
+    Shop Collection
   </a>
 </section>
 
@@ -212,8 +212,14 @@
       <div><span>Total</span><strong>₹<span id="successOrderTotal"></span></strong></div>
       <div><span>Payment</span><strong id="successPayment"></strong></div>
     </div>
-    <p class="order-note">Shop order confirm karne ke liye aap se contact karegi.</p>
-    <button class="btn full-button" onclick="sendOrderOnWhatsApp()">Send Order on WhatsApp</button>
+    <div class="order-status-line">
+      <span class="done">Order placed</span>
+      <span>Confirmed</span>
+      <span>Shipped</span>
+      <span>Delivered</span>
+    </div>
+    <p class="order-note">Your order is saved on this website. You can see it anytime in My Orders.</p>
+    <button class="btn full-button" onclick="openMyOrders()">View My Orders</button>
     <button class="logout-button" onclick="closeOrderSuccess()">Continue Shopping</button>
   </div>
 </div>
