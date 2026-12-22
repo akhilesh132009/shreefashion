@@ -234,28 +234,9 @@ function closeOrderSuccess() {
   document.getElementById("orderSuccessOverlay").style.display = "none";
 }
 
-function sendOrderOnWhatsApp() {
-  if (!lastOrder) return;
-  const items = lastOrder.items.map((item, index) =>
-    `${index + 1}. ${item.name} x ${item.quantity} = Rs. ${item.price * item.quantity}`
-  ).join("\n");
-
-  const message =
-    `NEW ORDER - SHREE FASHION\n\n` +
-    `Order ID: ${lastOrder.id}\n` +
-    `Name: ${lastOrder.customer.name}\n` +
-    `Mobile: ${lastOrder.customer.phone}\n` +
-    `Email: ${lastOrder.customer.email}\n` +
-    `Address: ${lastOrder.customer.address}, ${lastOrder.customer.city} - ${lastOrder.customer.pin}\n` +
-    `Note: ${lastOrder.customer.note || "None"}\n` +
-    `Payment: ${lastOrder.payment}\n\n` +
-    `ORDER DETAILS:\n${items}\n\n` +
-    `TOTAL: Rs. ${lastOrder.total}`;
-
-  window.open(
-    "https://wa.me/919414820640?text=" + encodeURIComponent(message),
-    "_blank"
-  );
+function openMyOrders() {
+  closeOrderSuccess();
+  openAuth();
 }
 
 function renderMyOrders() {
@@ -270,10 +251,19 @@ function renderMyOrders() {
   const orders = getOrders().filter(order => order.customer.email === user.email);
   box.innerHTML = orders.length ? orders.slice().reverse().map(order => `
     <div class="my-order">
-      <strong>${order.id}</strong><br>
+      <div class="my-order-head">
+        <strong>${order.id}</strong>
+        <span>${order.status || "Order placed"}</span>
+      </div>
       ${order.items.map(item => `${item.name} x ${item.quantity}`).join(", ")}<br>
       Total: ₹${order.total} • ${order.payment}<br>
-      Status: Order placed
+      Delivery: ${order.customer.city} - ${order.customer.pin}
+      <div class="order-status-line small-status">
+        <span class="done">Placed</span>
+        <span>Confirmed</span>
+        <span>Shipped</span>
+        <span>Delivered</span>
+      </div>
     </div>
   `).join("") : '<p class="no-orders">No order yet.</p>';
 }
@@ -440,7 +430,7 @@ function logoutUser() {
 function showForgotPassword() {
   setAuthMessage(
     "loginMessage",
-    "Password reset ke liye Shree Fashion se WhatsApp par contact karein."
+    "Password reset ke liye shop se contact karein."
   );
 }
 
