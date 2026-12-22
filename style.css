@@ -850,3 +850,40 @@ footer {
     grid-template-columns: 1fr;
   }
 }
+
+.order-status-line {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin: 20px 0 8px;
+}
+
+.order-status-line span {
+  background: #f3ece5;
+  color: #82736a;
+  padding: 9px 3px;
+  font-size: 12px;
+  font-weight: bold;
+  text-align: center;
+}
+
+.order-status-line span.done {
+  background: #2e7d32;
+  color: white;
+}
+
+.small-status {
+  margin: 12px 0 2px;
+}
+
+.my-order-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+
+.my-order-head span {
+  color: #2e7d32;
+  font-weight: bold;
+}
