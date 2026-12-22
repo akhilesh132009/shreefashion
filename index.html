@@ -120,80 +120,103 @@
 
 </aside>
 
-<!-- Checkout Form -->
+<!-- Order Page -->
 <div class="checkout-overlay" id="checkoutOverlay">
-
-  <div class="checkout-box">
-
+  <div class="checkout-box order-box">
     <button class="close-button" onclick="closeCheckout()">×</button>
 
-    <h2>Customer Details</h2>
+    <p class="auth-small">SHREE FASHION</p>
+    <h2>Place Your Order</h2>
+    <p>Check your items and fill delivery details.</p>
 
-    <p>Please enter your delivery information.</p>
+    <div class="order-steps">
+      <span class="active">1. Items</span>
+      <span class="active">2. Address</span>
+      <span class="active">3. Payment</span>
+    </div>
+
+    <h3>Your Items</h3>
+    <div id="orderItems"></div>
+
+    <div class="order-summary">
+      <div><span>Items total</span><strong>₹<span id="orderSubtotal">0</span></strong></div>
+      <div><span>Delivery</span><strong id="deliveryChargeText">Free</strong></div>
+      <div class="grand-total"><span>Total to pay</span><strong>₹<span id="checkoutTotal">0</span></strong></div>
+    </div>
 
     <form id="checkoutForm">
+      <h3>Delivery Details</h3>
 
       <label for="customerName">Full Name</label>
-      <input
-        type="text"
-        id="customerName"
-        placeholder="Enter your full name"
-        required>
+      <input type="text" id="customerName" placeholder="Enter your full name" autocomplete="name" required>
 
       <label for="customerPhone">Mobile Number</label>
-      <input
-        type="tel"
-        id="customerPhone"
-        placeholder="10 digit mobile number"
-        pattern="[0-9]{10}"
-        maxlength="10"
-        required>
+      <input type="tel" id="customerPhone" placeholder="10 digit mobile number" pattern="[0-9]{10}" maxlength="10" autocomplete="tel" required>
 
       <label for="customerEmail">Email Address</label>
-      <input
-        type="email"
-        id="customerEmail"
-        placeholder="Enter your email"
-        required>
+      <input type="email" id="customerEmail" placeholder="Enter your email" autocomplete="email" required>
 
       <label for="customerAddress">Full Address</label>
-      <textarea
-        id="customerAddress"
-        placeholder="House number, street, city and PIN code"
-        required></textarea>
+      <textarea id="customerAddress" placeholder="House number, street, area and landmark" required></textarea>
+
+      <div class="order-two-fields">
+        <div>
+          <label for="customerCity">City</label>
+          <input type="text" id="customerCity" placeholder="City" autocomplete="address-level2" required>
+        </div>
+        <div>
+          <label for="customerPin">PIN Code</label>
+          <input type="tel" id="customerPin" placeholder="6 digit PIN" pattern="[0-9]{6}" maxlength="6" autocomplete="postal-code" required>
+        </div>
+      </div>
+
+      <label for="orderNote">Order Note</label>
+      <textarea id="orderNote" class="small-textarea" placeholder="Size, colour or any special request"></textarea>
 
       <h3>Payment Method</h3>
 
       <label class="payment-option">
-        <input
-          type="radio"
-          name="payment"
-          value="Cash on Delivery"
-          checked>
+        <input type="radio" name="payment" value="Cash on Delivery" checked>
         Cash on Delivery
       </label>
 
       <label class="payment-option">
-        <input
-          type="radio"
-          name="payment"
-          value="Online Payment">
+        <input type="radio" name="payment" value="UPI on Delivery">
+        UPI on Delivery
+      </label>
+
+      <label class="payment-option">
+        <input type="radio" name="payment" value="Online Payment">
         Online Payment
       </label>
 
-      <h3>
-        Order Total: ₹<span id="checkoutTotal">0</span>
-      </h3>
+      <p class="order-note">Online payment details shop se order confirm hone ke baad milenge.</p>
+      <p class="auth-message" id="orderMessage"></p>
 
-      <button type="submit" class="btn full-button">
+      <button type="submit" class="btn full-button" id="placeOrderButton">
         Place Order
       </button>
-
     </form>
-
   </div>
 </div>
 
+<!-- Order Success -->
+<div class="checkout-overlay" id="orderSuccessOverlay">
+  <div class="checkout-box order-success-box">
+    <button class="close-button" onclick="closeOrderSuccess()">×</button>
+    <div class="success-mark">✓</div>
+    <h2>Order Placed</h2>
+    <p>Thank you for shopping with Shree Fashion.</p>
+    <div class="success-details">
+      <div><span>Order ID</span><strong id="successOrderId"></strong></div>
+      <div><span>Total</span><strong>₹<span id="successOrderTotal"></span></strong></div>
+      <div><span>Payment</span><strong id="successPayment"></strong></div>
+    </div>
+    <p class="order-note">Shop order confirm karne ke liye aap se contact karegi.</p>
+    <button class="btn full-button" onclick="sendOrderOnWhatsApp()">Send Order on WhatsApp</button>
+    <button class="logout-button" onclick="closeOrderSuccess()">Continue Shopping</button>
+  </div>
+</div>
 
 <!-- Login and Sign Up -->
 <div class="auth-overlay" id="authOverlay">
@@ -271,6 +294,8 @@
         <p id="accountEmail"></p>
         <p id="accountPhone"></p>
       </div>
+      <h3 class="my-orders-title">My Orders</h3>
+      <div id="myOrders"></div>
       <button type="button" class="btn full-button" onclick="closeAuth()">Continue Shopping</button>
       <button type="button" class="logout-button" onclick="logoutUser()">Logout</button>
     </div>
