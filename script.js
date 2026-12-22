@@ -2,60 +2,174 @@
 const products = [
   {
     name: "Pink Traditional Lehenga",
+    category: "Lehenga",
     price: 1499,
+    oldPrice: 2499,
+    rating: 4.5,
     image: "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=700&q=85"
   },
   {
     name: "Designer Ethnic Suit",
+    category: "Suit",
     price: 1199,
+    oldPrice: 1999,
+    rating: 4.4,
     image: "https://images.unsplash.com/photo-1583391733956-6c78276477e1?auto=format&fit=crop&w=700&q=85"
   },
   {
-    name: "Royal Traditional Outfit",
+    name: "Royal Rajputi Poshak",
+    category: "Poshak",
     price: 1399,
+    oldPrice: 2299,
+    rating: 4.6,
     image: "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=700&q=85"
   },
   {
     name: "Festive Wear Collection",
+    category: "Festive",
     price: 1299,
+    oldPrice: 2199,
+    rating: 4.3,
     image: "https://images.unsplash.com/photo-1597983073493-88cd35cf93b0?auto=format&fit=crop&w=700&q=85"
   },
   {
     name: "Wedding Special Outfit",
+    category: "Wedding",
     price: 1499,
+    oldPrice: 2799,
+    rating: 4.7,
     image: "https://images.unsplash.com/photo-1610189012906-4c7a8c3e0f3a?auto=format&fit=crop&w=700&q=85"
   },
   {
     name: "Jaipur Style Suit",
+    category: "Suit",
     price: 999,
+    oldPrice: 1699,
+    rating: 4.4,
     image: "https://images.unsplash.com/photo-1609357605129-26f69add5d6e?auto=format&fit=crop&w=700&q=85"
+  },
+  {
+    name: "New Bridal Lehenga",
+    category: "Lehenga",
+    price: 1499,
+    oldPrice: 2999,
+    rating: 4.8,
+    isNew: true,
+    image: "https://images.unsplash.com/photo-1583939003579-730e3918a45a?auto=format&fit=crop&w=700&q=85"
+  },
+  {
+    name: "New Festive Poshak",
+    category: "Poshak",
+    price: 1349,
+    oldPrice: 2249,
+    rating: 4.5,
+    isNew: true,
+    image: "https://images.unsplash.com/photo-1610030469668-8e9f641aaf27?auto=format&fit=crop&w=700&q=85"
   }
 ];
+
+let activeCategory = "All";
+let wishlist = JSON.parse(localStorage.getItem("shreeFashionWishlist") || "[]");
 
 let cart = [];
 
 const productsDiv = document.getElementById("products");
 
-// Show Products
-products.forEach((product, index) => {
-  productsDiv.innerHTML += `
-    <div class="product">
-      <img
-        src="${product.image}"
-        alt="${product.name}"
-        loading="lazy"
-        onerror="this.src='https://placehold.co/600x700/f0e3d6/382820?text=Shree+Fashion'"
-      >
+function updateWishlistCount() {
+  document.getElementById("wishlistCount").innerText = wishlist.length;
+}
 
-      <h3>${product.name}</h3>
-      <p>₹${product.price}</p>
+function toggleWishlist(index) {
+  if (wishlist.includes(index)) {
+    wishlist = wishlist.filter(item => item !== index);
+  } else {
+    wishlist.push(index);
+  }
+  localStorage.setItem("shreeFashionWishlist", JSON.stringify(wishlist));
+  updateWishlistCount();
+  renderProducts();
+}
 
-      <button onclick="addToCart(${index})">
-        Add to Cart
-      </button>
-    </div>
-  `;
-});
+function showWishlist() {
+  activeCategory = "Wishlist";
+  document.getElementById("collectionTitle").innerText = "My Wishlist";
+  renderProducts();
+  document.getElementById("collection").scrollIntoView({ behavior: "smooth" });
+}
+
+function filterCategory(category, button) {
+  activeCategory = category;
+  document.querySelectorAll(".category-nav button").forEach(item =>
+    item.classList.toggle("active", item.innerText === category || (category === "All" && item.innerText === "All"))
+  );
+  document.getElementById("collectionTitle").innerText =
+    category === "All" ? "Our Collection" : category + " Collection";
+  renderProducts();
+  document.getElementById("collection").scrollIntoView({ behavior: "smooth" });
+}
+
+function renderProducts() {
+  const search = (document.getElementById("searchInput")?.value || "").toLowerCase().trim();
+  const sort = document.getElementById("sortSelect")?.value || "popular";
+
+  let visible = products
+    .map((product, index) => ({ ...product, index }))
+    .filter(product => {
+      const categoryMatch =
+        activeCategory === "All" ||
+        product.category === activeCategory ||
+        (activeCategory === "New" && product.isNew) ||
+        (activeCategory === "Wishlist" && wishlist.includes(product.index));
+      const searchMatch =
+        !search ||
+        product.name.toLowerCase().includes(search) ||
+        product.category.toLowerCase().includes(search);
+      return categoryMatch && searchMatch;
+    });
+
+  if (sort === "low") visible.sort((a, b) => a.price - b.price);
+  if (sort === "high") visible.sort((a, b) => b.price - a.price);
+  if (sort === "rating") visible.sort((a, b) => b.rating - a.rating);
+
+  productsDiv.innerHTML = visible.map(product => {
+    const off = Math.round((1 - product.price / product.oldPrice) * 100);
+    const wished = wishlist.includes(product.index);
+    return `
+      <div class="product">
+        <span class="discount-badge">${off}% OFF</span>
+        <button class="wishlist-button ${wished ? "active" : ""}" onclick="toggleWishlist(${product.index})" aria-label="Add to wishlist">♡</button>
+        <img src="${product.image}" alt="${product.name}" loading="lazy"
+          onerror="this.src='https://placehold.co/600x700/f0e3d6/382820?text=Shree+Fashion'">
+        <p class="product-category">${product.category}</p>
+        <h3>${product.name}</h3>
+        <p class="rating">★ ${product.rating} &nbsp; Free delivery</p>
+        <div class="price-row">
+          <strong>₹${product.price}</strong>
+          <del>₹${product.oldPrice}</del>
+          <span>${off}% off</span>
+        </div>
+        <div class="product-actions">
+          <button onclick="addToCart(${product.index})">Add to Cart</button>
+          <button class="buy-button" onclick="buyNow(${product.index})">Buy Now</button>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  document.getElementById("noProducts").classList.toggle("hidden", visible.length > 0);
+}
+
+function buyNow(index) {
+  const existingItem = cart.find(item => item.index === index);
+  if (!existingItem) {
+    cart.push({ ...products[index], index, quantity: 1 });
+  }
+  updateCart();
+  showCheckout();
+}
+
+renderProducts();
+updateWishlistCount();
 
 // Add Product
 function addToCart(index) {
