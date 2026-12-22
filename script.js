@@ -216,3 +216,177 @@ document.getElementById("checkoutForm").addEventListener("submit", function(even
 });
 
 updateCart();
+
+// Login and Sign Up
+const USERS_KEY = "shreeFashionUsers";
+const SESSION_KEY = "shreeFashionSession";
+
+function getUsers() {
+  try {
+    return JSON.parse(localStorage.getItem(USERS_KEY)) || [];
+  } catch (error) {
+    return [];
+  }
+}
+
+function saveUsers(users) {
+  localStorage.setItem(USERS_KEY, JSON.stringify(users));
+}
+
+async function hashPassword(password) {
+  const data = new TextEncoder().encode(password);
+  const hash = await crypto.subtle.digest("SHA-256", data);
+  return Array.from(new Uint8Array(hash))
+    .map(byte => byte.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+function getSessionUser() {
+  const email = localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY);
+  if (!email) return null;
+  return getUsers().find(user => user.email === email) || null;
+}
+
+function updateAccountButton() {
+  const user = getSessionUser();
+  const button = document.getElementById("accountButton");
+  button.innerText = user ? `Hi, ${user.name.split(" ")[0]}` : "Login / Sign Up";
+}
+
+function openAuth() {
+  document.getElementById("authOverlay").classList.add("show");
+  const user = getSessionUser();
+
+  document.getElementById("accountPanel").classList.toggle("hidden", !user);
+  document.querySelector(".auth-tabs").classList.toggle("hidden", Boolean(user));
+
+  if (user) {
+    document.getElementById("loginForm").classList.add("hidden");
+    document.getElementById("signupForm").classList.add("hidden");
+    document.getElementById("authTitle").innerText = "My Account";
+    document.getElementById("authSubtitle").innerText = "Your Shree Fashion account";
+    document.getElementById("accountName").innerText = user.name;
+    document.getElementById("accountEmail").innerText = user.email;
+    document.getElementById("accountPhone").innerText = user.phone;
+  } else {
+    showAuthForm("login");
+  }
+}
+
+function closeAuth() {
+  document.getElementById("authOverlay").classList.remove("show");
+}
+
+function showAuthForm(type) {
+  const isLogin = type === "login";
+  document.getElementById("loginForm").classList.toggle("hidden", !isLogin);
+  document.getElementById("signupForm").classList.toggle("hidden", isLogin);
+  document.getElementById("accountPanel").classList.add("hidden");
+  document.querySelector(".auth-tabs").classList.remove("hidden");
+  document.getElementById("loginTab").classList.toggle("active", isLogin);
+  document.getElementById("signupTab").classList.toggle("active", !isLogin);
+  document.getElementById("authTitle").innerText = isLogin ? "Welcome Back" : "Create Account";
+  document.getElementById("authSubtitle").innerText = isLogin ? "Login to your account" : "Join Shree Fashion";
+}
+
+function togglePassword(inputId, button) {
+  const input = document.getElementById(inputId);
+  const show = input.type === "password";
+  input.type = show ? "text" : "password";
+  button.innerText = show ? "Hide" : "Show";
+}
+
+function setAuthMessage(id, message, success = false) {
+  const element = document.getElementById(id);
+  element.innerText = message;
+  element.classList.toggle("success", success);
+}
+
+function startSession(user, remember) {
+  localStorage.removeItem(SESSION_KEY);
+  sessionStorage.removeItem(SESSION_KEY);
+  if (remember) {
+    localStorage.setItem(SESSION_KEY, user.email);
+  } else {
+    sessionStorage.setItem(SESSION_KEY, user.email);
+  }
+  updateAccountButton();
+}
+
+function logoutUser() {
+  localStorage.removeItem(SESSION_KEY);
+  sessionStorage.removeItem(SESSION_KEY);
+  updateAccountButton();
+  showAuthForm("login");
+}
+
+function showForgotPassword() {
+  setAuthMessage(
+    "loginMessage",
+    "Password reset ke liye Shree Fashion se WhatsApp par contact karein."
+  );
+}
+
+document.getElementById("signupForm").addEventListener("submit", async function(event) {
+  event.preventDefault();
+
+  const name = document.getElementById("signupName").value.trim();
+  const phone = document.getElementById("signupPhone").value.trim();
+  const email = document.getElementById("signupEmail").value.trim().toLowerCase();
+  const password = document.getElementById("signupPassword").value;
+  const confirmPassword = document.getElementById("signupConfirmPassword").value;
+  const users = getUsers();
+
+  if (password !== confirmPassword) {
+    setAuthMessage("signupMessage", "Both passwords do not match.");
+    return;
+  }
+
+  if (users.some(user => user.email === email)) {
+    setAuthMessage("signupMessage", "This email is already registered. Please login.");
+    return;
+  }
+
+  if (users.some(user => user.phone === phone)) {
+    setAuthMessage("signupMessage", "This mobile number is already registered. Please login.");
+    return;
+  }
+
+  const user = {
+    name,
+    phone,
+    email,
+    passwordHash: await hashPassword(password),
+    createdAt: new Date().toISOString()
+  };
+
+  users.push(user);
+  saveUsers(users);
+  startSession(user, true);
+  setAuthMessage("signupMessage", "Account created successfully.", true);
+  setTimeout(openAuth, 700);
+});
+
+document.getElementById("loginForm").addEventListener("submit", async function(event) {
+  event.preventDefault();
+
+  const loginId = document.getElementById("loginId").value.trim().toLowerCase();
+  const password = document.getElementById("loginPassword").value;
+  const remember = document.getElementById("rememberMe").checked;
+  const user = getUsers().find(item => item.email === loginId || item.phone === loginId);
+
+  if (!user || user.passwordHash !== await hashPassword(password)) {
+    setAuthMessage("loginMessage", "Email, mobile number or password is wrong.");
+    return;
+  }
+
+  startSession(user, remember);
+  setAuthMessage("loginMessage", "Login successful.", true);
+  setTimeout(openAuth, 600);
+});
+
+document.getElementById("authOverlay").addEventListener("click", function(event) {
+  if (event.target === this) closeAuth();
+});
+
+updateAccountButton();
