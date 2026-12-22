@@ -148,30 +148,136 @@ function closeCart() {
   document.getElementById("cartOverlay").classList.remove("show");
 }
 
-// Open Checkout
+// Order Page
+const ORDERS_KEY = "shreeFashionOrders";
+let lastOrder = null;
+
+function getOrders() {
+  try {
+    return JSON.parse(localStorage.getItem(ORDERS_KEY)) || [];
+  } catch (error) {
+    return [];
+  }
+}
+
+function cartTotalAmount() {
+  return cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+}
+
+function renderOrderItems() {
+  const box = document.getElementById("orderItems");
+  if (!box) return;
+
+  if (cart.length === 0) {
+    box.innerHTML = '<p class="empty-cart">Your cart is empty.</p>';
+  } else {
+    box.innerHTML = cart.map((item, index) => `
+      <div class="order-item">
+        <img src="${item.image}" alt="${item.name}" onerror="this.src='https://placehold.co/300x350/f0e3d6/382820?text=Shree+Fashion'">
+        <div>
+          <h4>${item.name}</h4>
+          <p>₹${item.price} each</p>
+          <div class="order-quantity">
+            <button type="button" onclick="changeOrderQuantity(${index}, -1)">−</button>
+            <span>${item.quantity}</span>
+            <button type="button" onclick="changeOrderQuantity(${index}, 1)">+</button>
+          </div>
+          <button type="button" class="order-remove" onclick="removeOrderItem(${index})">Remove</button>
+        </div>
+        <strong class="order-item-total">₹${item.price * item.quantity}</strong>
+      </div>
+    `).join("");
+  }
+
+  const total = cartTotalAmount();
+  document.getElementById("orderSubtotal").innerText = total;
+  document.getElementById("checkoutTotal").innerText = total;
+  document.getElementById("placeOrderButton").innerText =
+    total ? `Place Order • ₹${total}` : "Place Order";
+}
+
+function changeOrderQuantity(index, amount) {
+  changeQuantity(index, amount);
+  renderOrderItems();
+  if (cart.length === 0) closeCheckout();
+}
+
+function removeOrderItem(index) {
+  removeItem(index);
+  renderOrderItems();
+  if (cart.length === 0) closeCheckout();
+}
+
 function showCheckout() {
   if (cart.length === 0) {
     alert("Your cart is empty!");
     return;
   }
 
-  const total = cart.reduce(
-    (sum, item) => sum + item.price * item.quantity, 0
-  );
+  const user = typeof getSessionUser === "function" ? getSessionUser() : null;
+  if (user) {
+    document.getElementById("customerName").value = user.name || "";
+    document.getElementById("customerPhone").value = user.phone || "";
+    document.getElementById("customerEmail").value = user.email || "";
+  }
 
-  document.getElementById("checkoutTotal").innerText = total;
-
+  renderOrderItems();
   closeCart();
-
   document.getElementById("checkoutOverlay").style.display = "flex";
 }
 
-// Close Checkout
 function closeCheckout() {
   document.getElementById("checkoutOverlay").style.display = "none";
 }
 
-// Place Order
+function closeOrderSuccess() {
+  document.getElementById("orderSuccessOverlay").style.display = "none";
+}
+
+function sendOrderOnWhatsApp() {
+  if (!lastOrder) return;
+  const items = lastOrder.items.map((item, index) =>
+    `${index + 1}. ${item.name} x ${item.quantity} = Rs. ${item.price * item.quantity}`
+  ).join("\n");
+
+  const message =
+    `NEW ORDER - SHREE FASHION\n\n` +
+    `Order ID: ${lastOrder.id}\n` +
+    `Name: ${lastOrder.customer.name}\n` +
+    `Mobile: ${lastOrder.customer.phone}\n` +
+    `Email: ${lastOrder.customer.email}\n` +
+    `Address: ${lastOrder.customer.address}, ${lastOrder.customer.city} - ${lastOrder.customer.pin}\n` +
+    `Note: ${lastOrder.customer.note || "None"}\n` +
+    `Payment: ${lastOrder.payment}\n\n` +
+    `ORDER DETAILS:\n${items}\n\n` +
+    `TOTAL: Rs. ${lastOrder.total}`;
+
+  window.open(
+    "https://wa.me/919414820640?text=" + encodeURIComponent(message),
+    "_blank"
+  );
+}
+
+function renderMyOrders() {
+  const box = document.getElementById("myOrders");
+  if (!box) return;
+  const user = typeof getSessionUser === "function" ? getSessionUser() : null;
+  if (!user) {
+    box.innerHTML = "";
+    return;
+  }
+
+  const orders = getOrders().filter(order => order.customer.email === user.email);
+  box.innerHTML = orders.length ? orders.slice().reverse().map(order => `
+    <div class="my-order">
+      <strong>${order.id}</strong><br>
+      ${order.items.map(item => `${item.name} x ${item.quantity}`).join(", ")}<br>
+      Total: ₹${order.total} • ${order.payment}<br>
+      Status: Order placed
+    </div>
+  `).join("") : '<p class="no-orders">No order yet.</p>';
+}
+
 document.getElementById("checkoutForm").addEventListener("submit", function(event) {
   event.preventDefault();
 
@@ -181,38 +287,48 @@ document.getElementById("checkoutForm").addEventListener("submit", function(even
     return;
   }
 
-  const name = document.getElementById("customerName").value.trim();
-  const phone = document.getElementById("customerPhone").value.trim();
-  const email = document.getElementById("customerEmail").value.trim();
-  const address = document.getElementById("customerAddress").value.trim();
+  const customer = {
+    name: document.getElementById("customerName").value.trim(),
+    phone: document.getElementById("customerPhone").value.trim(),
+    email: document.getElementById("customerEmail").value.trim().toLowerCase(),
+    address: document.getElementById("customerAddress").value.trim(),
+    city: document.getElementById("customerCity").value.trim(),
+    pin: document.getElementById("customerPin").value.trim(),
+    note: document.getElementById("orderNote").value.trim()
+  };
 
-  const payment = document.querySelector(
-    'input[name="payment"]:checked'
-  ).value;
+  const payment = document.querySelector('input[name="payment"]:checked').value;
+  const order = {
+    id: "SF" + Date.now().toString().slice(-8),
+    customer,
+    payment,
+    items: cart.map(item => ({
+      name: item.name,
+      price: item.price,
+      quantity: item.quantity
+    })),
+    total: cartTotalAmount(),
+    status: "Order placed",
+    createdAt: new Date().toISOString()
+  };
 
-  const total = cart.reduce(
-    (sum, item) => sum + item.price * item.quantity, 0
-  );
+  const orders = getOrders();
+  orders.push(order);
+  localStorage.setItem(ORDERS_KEY, JSON.stringify(orders));
+  lastOrder = order;
 
-  const orderItems = cart.map((item, index) =>
-    `${index + 1}. ${item.name} x ${item.quantity} = Rs. ${item.price * item.quantity}`
-  ).join("\n");
+  document.getElementById("successOrderId").innerText = order.id;
+  document.getElementById("successOrderTotal").innerText = order.total;
+  document.getElementById("successPayment").innerText = order.payment;
 
-  const message =
-    `NEW ORDER - SHREE FASHION\n\n` +
-    `Name: ${name}\n` +
-    `Mobile: ${phone}\n` +
-    `Email: ${email}\n` +
-    `Address: ${address}\n` +
-    `Payment Preference: ${payment}\n\n` +
-    `ORDER DETAILS:\n${orderItems}\n\n` +
-    `TOTAL: Rs. ${total}`;
+  cart = [];
+  updateCart();
+  closeCheckout();
+  document.getElementById("orderSuccessOverlay").style.display = "flex";
+});
 
-  const whatsappURL =
-    "https://wa.me/919414820640?text=" +
-    encodeURIComponent(message);
-
-  window.open(whatsappURL, "_blank");
+document.getElementById("checkoutOverlay").addEventListener("click", function(event) {
+  if (event.target === this) closeCheckout();
 });
 
 updateCart();
@@ -268,6 +384,7 @@ function openAuth() {
     document.getElementById("accountName").innerText = user.name;
     document.getElementById("accountEmail").innerText = user.email;
     document.getElementById("accountPhone").innerText = user.phone;
+    renderMyOrders();
   } else {
     showAuthForm("login");
   }
