@@ -22,9 +22,15 @@
     <a href="#contact">Contact</a>
   </nav>
 
-  <button class="cart-button" onclick="openCart()">
-    Cart (<span id="cartCount">0</span>)
-  </button>
+  <div class="header-actions">
+    <button class="account-button" id="accountButton" onclick="openAuth()">
+      Login / Sign Up
+    </button>
+
+    <button class="cart-button" onclick="openCart()">
+      Cart (<span id="cartCount">0</span>)
+    </button>
+  </div>
 </header>
 
 <section class="hero" id="home">
@@ -184,6 +190,89 @@
 
     </form>
 
+  </div>
+</div>
+
+
+<!-- Login and Sign Up -->
+<div class="auth-overlay" id="authOverlay">
+  <div class="auth-box">
+    <button class="close-button" onclick="closeAuth()">×</button>
+
+    <p class="auth-small">SHREE FASHION</p>
+    <h2 id="authTitle">Welcome Back</h2>
+    <p class="auth-subtitle" id="authSubtitle">Login to your account</p>
+
+    <div class="auth-tabs">
+      <button type="button" id="loginTab" class="active" onclick="showAuthForm('login')">Login</button>
+      <button type="button" id="signupTab" onclick="showAuthForm('signup')">Sign Up</button>
+    </div>
+
+    <form id="loginForm">
+      <label for="loginId">Email or Mobile Number</label>
+      <input type="text" id="loginId" placeholder="Enter email or mobile number" autocomplete="username" required>
+
+      <label for="loginPassword">Password</label>
+      <div class="password-field">
+        <input type="password" id="loginPassword" placeholder="Enter your password" autocomplete="current-password" required>
+        <button type="button" onclick="togglePassword('loginPassword', this)">Show</button>
+      </div>
+
+      <div class="auth-row">
+        <label class="remember-option">
+          <input type="checkbox" id="rememberMe" checked>
+          Remember me
+        </label>
+        <button type="button" class="text-button" onclick="showForgotPassword()">Forgot password?</button>
+      </div>
+
+      <p class="auth-message" id="loginMessage"></p>
+      <button type="submit" class="btn full-button">Login</button>
+      <p class="auth-switch">New customer? <button type="button" class="text-button" onclick="showAuthForm('signup')">Create account</button></p>
+    </form>
+
+    <form id="signupForm" class="hidden">
+      <label for="signupName">Full Name</label>
+      <input type="text" id="signupName" placeholder="Enter your full name" autocomplete="name" required>
+
+      <label for="signupPhone">Mobile Number</label>
+      <input type="tel" id="signupPhone" placeholder="10 digit mobile number" pattern="[0-9]{10}" maxlength="10" autocomplete="tel" required>
+
+      <label for="signupEmail">Email Address</label>
+      <input type="email" id="signupEmail" placeholder="Enter your email" autocomplete="email" required>
+
+      <label for="signupPassword">Create Password</label>
+      <div class="password-field">
+        <input type="password" id="signupPassword" placeholder="Minimum 6 characters" minlength="6" autocomplete="new-password" required>
+        <button type="button" onclick="togglePassword('signupPassword', this)">Show</button>
+      </div>
+
+      <label for="signupConfirmPassword">Confirm Password</label>
+      <div class="password-field">
+        <input type="password" id="signupConfirmPassword" placeholder="Enter password again" minlength="6" autocomplete="new-password" required>
+        <button type="button" onclick="togglePassword('signupConfirmPassword', this)">Show</button>
+      </div>
+
+      <label class="remember-option terms-option">
+        <input type="checkbox" id="acceptTerms" required>
+        I agree to the terms and privacy policy
+      </label>
+
+      <p class="auth-message" id="signupMessage"></p>
+      <button type="submit" class="btn full-button">Create Account</button>
+      <p class="auth-switch">Already have an account? <button type="button" class="text-button" onclick="showAuthForm('login')">Login</button></p>
+    </form>
+
+    <div id="accountPanel" class="hidden">
+      <div class="account-details">
+        <p>Logged in as</p>
+        <h3 id="accountName"></h3>
+        <p id="accountEmail"></p>
+        <p id="accountPhone"></p>
+      </div>
+      <button type="button" class="btn full-button" onclick="closeAuth()">Continue Shopping</button>
+      <button type="button" class="logout-button" onclick="logoutUser()">Logout</button>
+    </div>
   </div>
 </div>
 
