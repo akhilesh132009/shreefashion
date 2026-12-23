@@ -1,5 +1,5 @@
 
-const products = [
+let products = [
   {
     name: "Pink Traditional Lehenga",
     category: "Lehenga",
@@ -70,6 +70,33 @@ const products = [
 
 let activeCategory = "All";
 let wishlist = JSON.parse(localStorage.getItem("shreeFashionWishlist") || "[]");
+
+async function saveToAdmin(action, payload) {
+  try {
+    await fetch("/api/store", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action, ...payload }),
+      keepalive: true
+    });
+  } catch (error) {}
+}
+
+async function loadAdminProducts() {
+  try {
+    const response = await fetch("/api/store?action=public");
+    const data = await response.json();
+    if (Array.isArray(data.products) && data.products.length) {
+      products = data.products;
+      renderProducts();
+    }
+    if (data.settings && data.settings.announcement) {
+      const strip = document.querySelector(".top-strip");
+      if (strip) strip.innerText = data.settings.announcement;
+    }
+  } catch (error) {}
+}
+
 
 let cart = [];
 
@@ -170,6 +197,7 @@ function buyNow(index) {
 
 renderProducts();
 updateWishlistCount();
+loadAdminProducts();
 
 // Add Product
 function addToCart(index) {
@@ -419,6 +447,7 @@ document.getElementById("checkoutForm").addEventListener("submit", function(even
   const orders = getOrders();
   orders.push(order);
   localStorage.setItem(ORDERS_KEY, JSON.stringify(orders));
+  saveToAdmin("saveOrder", { order });
   lastOrder = order;
 
   document.getElementById("successOrderId").innerText = order.id;
@@ -583,6 +612,7 @@ document.getElementById("signupForm").addEventListener("submit", async function(
 
   users.push(user);
   saveUsers(users);
+  saveToAdmin("saveCustomer", { customer: { name, phone, email, source: "Sign Up", createdAt: user.createdAt } });
   startSession(user, true);
   setAuthMessage("signupMessage", "Account created successfully.", true);
   setTimeout(openAuth, 700);
