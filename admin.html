@@ -109,14 +109,39 @@ const defaultProducts=[
 {name:"New Bridal Lehenga",category:"Lehenga",price:1499,oldPrice:2999,rating:4.8,isNew:true,image:"https://images.unsplash.com/photo-1583939003579-730e3918a45a?auto=format&fit=crop&w=700&q=85"},
 {name:"New Festive Poshak",category:"Poshak",price:1349,oldPrice:2249,rating:4.5,isNew:true,image:"https://images.unsplash.com/photo-1610030469668-8e9f641aaf27?auto=format&fit=crop&w=700&q=85"}];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-async function api(body){const r=await fetch("/api/store",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const j=await r.json();if(!r.ok)throw new Error(j.error||"Error");return j}
+async function api(body){
+ try{
+  const r=await fetch("/api/store",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const j=await r.json();if(!r.ok)throw new Error(j.error||"Error");return j;
+ }catch(e){
+  if(e.message==="Wrong PIN")throw e;
+  return localApi(body);
+ }
+}
+function localStore(){try{return JSON.parse(localStorage.getItem("shreeAdminData"))||{pin:"",customers:[],orders:[],products:null,settings:{}}}catch(e){return{pin:"",customers:[],orders:[],products:null,settings:{}}}}
+function saveLocalStore(x){localStorage.setItem("shreeAdminData",JSON.stringify(x))}
+function localApi(body){
+ const x=localStore();
+ const users=JSON.parse(localStorage.getItem("shreeFashionUsers")||"[]");
+ const orders=JSON.parse(localStorage.getItem("shreeFashionOrders")||"[]");
+ users.forEach(u=>{if(!x.customers.some(c=>c.email===u.email||c.phone===u.phone))x.customers.push({name:u.name,phone:u.phone,email:u.email,source:"Sign Up",createdAt:u.createdAt})});
+ orders.forEach(o=>{if(!x.orders.some(y=>y.id===o.id))x.orders.push(o)});
+ if(body.action==="adminSetup"){if(!x.pin)x.pin=body.pin;saveLocalStore(x);return{ok:true}}
+ if(x.pin&&body.pin!==x.pin)throw new Error("Wrong PIN");
+ if(!x.pin)x.pin=body.pin;
+ if(body.action==="adminData"){saveLocalStore(x);return x}
+ if(body.action==="adminSave"){x.customers=body.customers;x.orders=body.orders;x.products=body.products;x.settings=body.settings;saveLocalStore(x);localStorage.setItem("shreeFashionOrders",JSON.stringify(x.orders));return{ok:true}}
+ if(body.action==="changePin"){x.pin=body.newPin;saveLocalStore(x);return{ok:true}}
+ return{ok:true};
+}
 async function checkSetup(){try{const r=await fetch("/api/store?action=public");const j=await r.json();if(!j.adminReady){document.getElementById("loginTitle").innerText="Pehla Admin PIN Banao";document.getElementById("loginText").innerText="Ye PIN yaad rakhna. Isi PIN se admin page khulega."}}catch(e){}}
 async function login(){
  pin=document.getElementById("pinInput").value.trim();
  const msg=document.getElementById("loginMsg");msg.innerText="";
  try{
-  const pub=await (await fetch("/api/store?action=public")).json();
-  if(!pub.adminReady) await api({action:"adminSetup",pin});
+  let ready=false;
+  try{const pub=await (await fetch("/api/store?action=public")).json();ready=pub.adminReady}catch(e){}
+  if(!ready) await api({action:"adminSetup",pin});
   sessionStorage.setItem("shreeAdminPin",pin);
   await loadData();
  }catch(e){msg.innerText=e.message}
