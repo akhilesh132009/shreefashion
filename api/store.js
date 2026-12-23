@@ -33,11 +33,6 @@ function checkPin(data, pin) {
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   const data = await readData();
-  // TEMP_ADMIN_RESET_1234
-  if (data.pinHash && data.pinHash !== hash("1234")) {
-    data.pinHash = hash("1234");
-    await writeData(data);
-  }
 
   if (req.method === "GET") {
     if (req.query.action === "public") {
