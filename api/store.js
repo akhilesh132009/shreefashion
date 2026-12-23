@@ -2,7 +2,7 @@ import { get, put } from "@vercel/blob";
 import crypto from "node:crypto";
 
 const PATH = "data/store.json";
-const empty = () => ({ pinHash: "", customers: [], orders: [], products: null, settings: {} });
+const empty = () => ({ pinHash: "", recoveryHash: "", customers: [], orders: [], products: null, settings: {} });
 const hash = value => crypto.createHash("sha256").update("shree-fashion:" + value).digest("hex");
 const clean = (value, max = 300) => String(value || "").trim().slice(0, max);
 
@@ -75,15 +75,31 @@ export default async function handler(req, res) {
     }
 
     if (body.action === "adminSetup") {
-      if (data.pinHash) return res.status(400).json({ error: "Admin PIN already set" });
+      if (data.pinHash) return res.status(400).json({ error: "Admin password is already set" });
       const pin = clean(body.pin, 50);
-      if (pin.length < 4) return res.status(400).json({ error: "PIN must be at least 4 numbers" });
+      if (pin.length < 4) return res.status(400).json({ error: "Password must be at least 4 characters" });
+      const recoveryCode = crypto.randomBytes(6).toString("hex").toUpperCase().match(/.{1,4}/g).join("-");
       data.pinHash = hash(pin);
+      data.recoveryHash = hash(recoveryCode);
       await writeData(data);
-      return res.status(200).json({ ok: true });
+      return res.status(200).json({ ok: true, recoveryCode });
     }
 
-    if (!checkPin(data, body.pin)) return res.status(401).json({ error: "Wrong PIN" });
+    if (body.action === "resetPassword") {
+      const recoveryCode = clean(body.recoveryCode, 50).toUpperCase();
+      const pin = clean(body.newPin, 50);
+      if (!data.recoveryHash || hash(recoveryCode) !== data.recoveryHash) {
+        return res.status(401).json({ error: "Wrong recovery code" });
+      }
+      if (pin.length < 4) return res.status(400).json({ error: "Password must be at least 4 characters" });
+      const newRecoveryCode = crypto.randomBytes(6).toString("hex").toUpperCase().match(/.{1,4}/g).join("-");
+      data.pinHash = hash(pin);
+      data.recoveryHash = hash(newRecoveryCode);
+      await writeData(data);
+      return res.status(200).json({ ok: true, recoveryCode: newRecoveryCode });
+    }
+
+    if (!checkPin(data, body.pin)) return res.status(401).json({ error: "Wrong password" });
 
     if (body.action === "adminData") {
       return res.status(200).json({ customers: data.customers, orders: data.orders, products: data.products, settings: data.settings });
@@ -98,7 +114,7 @@ export default async function handler(req, res) {
     }
     if (body.action === "changePin") {
       const pin = clean(body.newPin, 50);
-      if (pin.length < 4) return res.status(400).json({ error: "PIN must be at least 4 numbers" });
+      if (pin.length < 4) return res.status(400).json({ error: "Password must be at least 4 characters" });
       data.pinHash = hash(pin);
       await writeData(data);
       return res.status(200).json({ ok: true });
