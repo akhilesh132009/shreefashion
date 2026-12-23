@@ -22,11 +22,11 @@ table{width:100%;border-collapse:collapse;min-width:760px}th,td{text-align:left;
 </style>
 </head>
 <body>
-<header><h1>Shree Fashion Admin</h1><div class="row"><a href="/">Website dekho</a><button class="light hidden" id="logoutBtn" onclick="logout()">Logout</button></div></header>
+<header><h1>Shree Fashion Admin</h1><div class="row"><a href="/">View Website</a><button class="light hidden" id="logoutBtn" onclick="logout()">Logout</button></div></header>
 <main>
 <section class="card login" id="loginCard">
 <h2 id="loginTitle">Admin Login</h2>
-<p class="small" id="loginText">Apna admin PIN daalo.</p>
+<p class="small" id="loginText">Enter your admin PIN.</p>
 <input id="pinInput" type="password" inputmode="numeric" placeholder="Admin PIN">
 <button onclick="login()">Open Admin Page</button>
 <p class="msg" id="loginMsg"></p>
@@ -53,13 +53,13 @@ table{width:100%;border-collapse:collapse;min-width:760px}th,td{text-align:left;
 
 <div id="tab-customers" class="hidden card">
 <h2>Customer Details</h2>
-<div class="row"><input id="customerSearch" placeholder="Name, mobile, email ya city search karo" oninput="renderCustomers()" style="max-width:420px"><button onclick="exportCustomers()">CSV Download</button></div>
+<div class="row"><input id="customerSearch" placeholder="Search by name, mobile, email or city" oninput="renderCustomers()" style="max-width:420px"><button onclick="exportCustomers()">Download CSV</button></div>
 <div class="scroll"><table><thead><tr><th>Name</th><th>Mobile</th><th>Email</th><th>Address</th><th>Source</th><th>Date</th><th>Action</th></tr></thead><tbody id="customerRows"></tbody></table></div>
 </div>
 
 <div id="tab-orders" class="hidden card">
 <h2>Orders</h2>
-<div class="row"><input id="orderSearch" placeholder="Order ID, name ya mobile search karo" oninput="renderOrders()" style="max-width:420px"><button onclick="exportOrders()">CSV Download</button></div>
+<div class="row"><input id="orderSearch" placeholder="Search by order ID, name or mobile" oninput="renderOrders()" style="max-width:420px"><button onclick="exportOrders()">Download CSV</button></div>
 <div class="scroll"><table><thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Payment</th><th>Status</th><th>Action</th></tr></thead><tbody id="orderRows"></tbody></table></div>
 </div>
 
@@ -74,24 +74,24 @@ table{width:100%;border-collapse:collapse;min-width:760px}th,td{text-align:left;
 <div><label>Rating</label><input id="pRating" type="number" step="0.1" value="4.5"></div>
 <div><label>Photo link</label><input id="pImage" placeholder="https://..."></div>
 </div>
-<label><input type="checkbox" id="pNew" style="width:auto"> New Arrival me dikhao</label><br><br>
-<div class="row"><button onclick="saveProduct()">Product Save Karo</button><button class="light" onclick="clearProduct()">Clear</button></div>
+<label><input type="checkbox" id="pNew" style="width:auto"> Show in New Arrivals</label><br><br>
+<div class="row"><button onclick="saveProduct()">Save Product</button><button class="light" onclick="clearProduct()">Clear</button></div>
 <p class="msg" id="productMsg"></p></div>
 <div class="card"><h2>All Products</h2><div class="grid" id="productGrid"></div></div>
 </div>
 
 <div id="tab-settings" class="hidden card">
 <h2>Website Settings</h2>
-<label>Upar wali line</label><input id="setAnnouncement" placeholder="Free delivery on all orders">
+<label>Top announcement</label><input id="setAnnouncement" placeholder="Free delivery on all orders">
 <label>Shop phone</label><input id="setPhone">
-<button onclick="saveSettings()">Settings Save Karo</button>
+<button onclick="saveSettings()">Save Settings</button>
 <hr>
 <h2>Admin PIN Change</h2>
 <input id="newPin" type="password" inputmode="numeric" placeholder="New PIN">
-<button class="dark" onclick="changePin()">PIN Change Karo</button>
+<button class="dark" onclick="changePin()">Change PIN</button>
 <hr>
 <h2>Backup</h2>
-<div class="row"><button onclick="downloadBackup()">Backup Download</button><button class="light" onclick="loadData()">Data Refresh</button></div>
+<div class="row"><button onclick="downloadBackup()">Download Backup</button><button class="light" onclick="loadData()">Refresh Data</button></div>
 <p class="msg" id="settingMsg"></p>
 </div>
 </section>
@@ -134,7 +134,7 @@ function localApi(body){
  if(body.action==="changePin"){x.pin=body.newPin;saveLocalStore(x);return{ok:true}}
  return{ok:true};
 }
-async function checkSetup(){try{const r=await fetch("/api/store?action=public");const j=await r.json();if(!j.adminReady){document.getElementById("loginTitle").innerText="Pehla Admin PIN Banao";document.getElementById("loginText").innerText="Ye PIN yaad rakhna. Isi PIN se admin page khulega."}}catch(e){}}
+async function checkSetup(){try{const r=await fetch("/api/store?action=public");const j=await r.json();if(!j.adminReady){document.getElementById("loginTitle").innerText="Create Admin PIN";document.getElementById("loginText").innerText="Remember this PIN. You will use it to open the admin page."}}catch(e){}}
 async function login(){
  pin=document.getElementById("pinInput").value.trim();
  const msg=document.getElementById("loginMsg");msg.innerText="";
@@ -161,7 +161,7 @@ function renderAll(){
  document.getElementById("statOrders").innerText=data.orders.length;
  document.getElementById("statSales").innerText="₹"+data.orders.reduce((s,o)=>s+Number(o.total||0),0);
  document.getElementById("statProducts").innerText=data.products.length;
- document.getElementById("recentOrders").innerHTML=data.orders.slice(-5).reverse().map(o=>`<p><strong>${esc(o.id)}</strong> ${esc(o.customer?.name)} - ₹${esc(o.total)} - ${esc(o.status||"Order placed")}</p>`).join("")||"<p>Abhi koi order nahi hai.</p>";
+ document.getElementById("recentOrders").innerHTML=data.orders.slice(-5).reverse().map(o=>`<p><strong>${esc(o.id)}</strong> ${esc(o.customer?.name)} - ₹${esc(o.total)} - ${esc(o.status||"Order placed")}</p>`).join("")||"<p>No orders yet.</p>";
  document.getElementById("setAnnouncement").value=data.settings.announcement||"";
  document.getElementById("setPhone").value=data.settings.phone||"";
  renderCustomers();renderOrders();renderProducts();
@@ -170,33 +170,33 @@ function renderCustomers(){
  const q=(document.getElementById("customerSearch").value||"").toLowerCase();
  document.getElementById("customerRows").innerHTML=data.customers.filter(c=>JSON.stringify(c).toLowerCase().includes(q)).slice().reverse().map(c=>{
   const i=data.customers.indexOf(c);
-  return `<tr><td><strong>${esc(c.name)}</strong></td><td>${esc(c.phone)}<br><button class="light" onclick="navigator.clipboard.writeText('${esc(c.phone)}')">Copy</button></td><td>${esc(c.email)}</td><td>${esc(c.address)}<br>${esc(c.city)} ${esc(c.pin)}</td><td>${esc(c.source)}</td><td>${c.createdAt?new Date(c.createdAt).toLocaleDateString("en-IN"):""}</td><td><button class="red" onclick="deleteCustomer(${i})">Delete</button></td></tr>`}).join("")||'<tr><td colspan="7">Abhi customer detail nahi hai.</td></tr>';
+  return `<tr><td><strong>${esc(c.name)}</strong></td><td>${esc(c.phone)}<br><button class="light" onclick="navigator.clipboard.writeText('${esc(c.phone)}')">Copy</button></td><td>${esc(c.email)}</td><td>${esc(c.address)}<br>${esc(c.city)} ${esc(c.pin)}</td><td>${esc(c.source)}</td><td>${c.createdAt?new Date(c.createdAt).toLocaleDateString("en-IN"):""}</td><td><button class="red" onclick="deleteCustomer(${i})">Delete</button></td></tr>`}).join("")||'<tr><td colspan="7">No customer details yet.</td></tr>';
 }
 function renderOrders(){
  const q=(document.getElementById("orderSearch").value||"").toLowerCase();
  const statuses=["Order placed","Confirmed","Packed","Shipped","Delivered","Cancelled"];
  document.getElementById("orderRows").innerHTML=data.orders.filter(o=>JSON.stringify(o).toLowerCase().includes(q)).slice().reverse().map(o=>{
   const i=data.orders.indexOf(o);
-  return `<tr><td><strong>${esc(o.id)}</strong><br><span class="small">${o.createdAt?new Date(o.createdAt).toLocaleString("en-IN"):""}</span></td><td><strong>${esc(o.customer?.name)}</strong><br>${esc(o.customer?.phone)}<br>${esc(o.customer?.email)}<br>${esc(o.customer?.address)}, ${esc(o.customer?.city)} ${esc(o.customer?.pin)}<br>${esc(o.customer?.note)}</td><td>${(o.items||[]).map(x=>esc(x.name)+" x "+esc(x.quantity)).join("<br>")}</td><td>₹${esc(o.total)}</td><td>${esc(o.payment)}</td><td><select onchange="changeStatus(${i},this.value)">${statuses.map(s=>`<option ${s===(o.status||"Order placed")?"selected":""}>${s}</option>`).join("")}</select></td><td><button class="red" onclick="deleteOrder(${i})">Delete</button></td></tr>`}).join("")||'<tr><td colspan="7">Abhi koi order nahi hai.</td></tr>';
+  return `<tr><td><strong>${esc(o.id)}</strong><br><span class="small">${o.createdAt?new Date(o.createdAt).toLocaleString("en-IN"):""}</span></td><td><strong>${esc(o.customer?.name)}</strong><br>${esc(o.customer?.phone)}<br>${esc(o.customer?.email)}<br>${esc(o.customer?.address)}, ${esc(o.customer?.city)} ${esc(o.customer?.pin)}<br>${esc(o.customer?.note)}</td><td>${(o.items||[]).map(x=>esc(x.name)+" x "+esc(x.quantity)).join("<br>")}</td><td>₹${esc(o.total)}</td><td>${esc(o.payment)}</td><td><select onchange="changeStatus(${i},this.value)">${statuses.map(s=>`<option ${s===(o.status||"Order placed")?"selected":""}>${s}</option>`).join("")}</select></td><td><button class="red" onclick="deleteOrder(${i})">Delete</button></td></tr>`}).join("")||'<tr><td colspan="7">No orders yet.</td></tr>';
 }
 function renderProducts(){
  document.getElementById("productGrid").innerHTML=data.products.map((p,i)=>`<div class="product"><img src="${esc(p.image)}" onerror="this.src='https://placehold.co/600x500/f0e3d6/382820?text=Shree+Fashion'"><h3>${esc(p.name)}</h3><p>${esc(p.category)}<br><strong>₹${esc(p.price)}</strong> <del>₹${esc(p.oldPrice)}</del><br>Rating ${esc(p.rating)}</p><div class="row"><button onclick="editProduct(${i})">Edit</button><button class="red" onclick="deleteProduct(${i})">Delete</button></div></div>`).join("");
 }
 async function saveAll(){await api({action:"adminSave",pin,customers:data.customers,orders:data.orders,products:data.products,settings:data.settings});renderAll()}
-async function deleteCustomer(i){if(confirm("Customer delete karna hai?")){data.customers.splice(i,1);await saveAll()}}
-async function deleteOrder(i){if(confirm("Order delete karna hai?")){data.orders.splice(i,1);await saveAll()}}
-async function changeStatus(i,status){data.orders[i].status=status;await saveAll();alert("Order status save ho gaya")}
+async function deleteCustomer(i){if(confirm("Delete this customer?")){data.customers.splice(i,1);await saveAll()}}
+async function deleteOrder(i){if(confirm("Delete this order?")){data.orders.splice(i,1);await saveAll()}}
+async function changeStatus(i,status){data.orders[i].status=status;await saveAll();alert("Order status saved")}
 function editProduct(i){const p=data.products[i];pIndex.value=i;pName.value=p.name;pCategory.value=p.category;pPrice.value=p.price;pOldPrice.value=p.oldPrice;pRating.value=p.rating;pImage.value=p.image;pNew.checked=Boolean(p.isNew);window.scrollTo({top:0,behavior:"smooth"})}
 function clearProduct(){pIndex.value="";pName.value="";pPrice.value="";pOldPrice.value="";pRating.value="4.5";pImage.value="";pNew.checked=false}
 async function saveProduct(){
  const p={name:pName.value.trim(),category:pCategory.value,price:Number(pPrice.value),oldPrice:Number(pOldPrice.value||pPrice.value),rating:Number(pRating.value||4.5),image:pImage.value.trim(),isNew:pNew.checked};
- if(!p.name||!p.price){productMsg.innerText="Product name aur price zaroor daalo";return}
+ if(!p.name||!p.price){productMsg.innerText="Enter product name and price";return}
  if(pIndex.value==="")data.products.push(p);else data.products[Number(pIndex.value)]=p;
- await saveAll();clearProduct();productMsg.innerText="Product save ho gaya. Website par dikhega.";productMsg.className="msg ok";
+ await saveAll();clearProduct();productMsg.innerText="Product saved. It will show on the website.";productMsg.className="msg ok";
 }
-async function deleteProduct(i){if(confirm("Product delete karna hai?")){data.products.splice(i,1);await saveAll()}}
-async function saveSettings(){data.settings={announcement:setAnnouncement.value.trim(),phone:setPhone.value.trim()};await saveAll();settingMsg.innerText="Settings save ho gayi";settingMsg.className="msg ok"}
-async function changePin(){try{await api({action:"changePin",pin,newPin:newPin.value.trim()});pin=newPin.value.trim();sessionStorage.setItem("shreeAdminPin",pin);settingMsg.innerText="PIN change ho gaya";settingMsg.className="msg ok"}catch(e){settingMsg.innerText=e.message}}
+async function deleteProduct(i){if(confirm("Delete this product?")){data.products.splice(i,1);await saveAll()}}
+async function saveSettings(){data.settings={announcement:setAnnouncement.value.trim(),phone:setPhone.value.trim()};await saveAll();settingMsg.innerText="Settings saved";settingMsg.className="msg ok"}
+async function changePin(){try{await api({action:"changePin",pin,newPin:newPin.value.trim()});pin=newPin.value.trim();sessionStorage.setItem("shreeAdminPin",pin);settingMsg.innerText="PIN changed";settingMsg.className="msg ok"}catch(e){settingMsg.innerText=e.message}}
 function download(name,text,type="text/plain"){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click()}
 function csv(rows){return rows.map(r=>r.map(x=>'"'+String(x??"").replaceAll('"','""')+'"').join(",")).join("\n")}
 function exportCustomers(){download("shree-customers.csv",csv([["Name","Mobile","Email","Address","City","PIN","Source","Date"],...data.customers.map(c=>[c.name,c.phone,c.email,c.address,c.city,c.pin,c.source,c.createdAt])]),"text/csv")}
