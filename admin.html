@@ -39,11 +39,28 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:11px;bor
 <header><h1>Shree Fashion Admin</h1><div class="row"><a href="/">View Website</a><button class="light hidden" id="logoutBtn" onclick="logout()">Logout</button></div></header>
 <main>
 <section class="card login" id="loginCard">
-<h2 id="loginTitle">Set Admin Password</h2>
-<p class="small" id="loginText">Create a password for the admin page. Remember it. You will use this password every time you open the admin page.</p>
+<h2 id="loginTitle">Checking Admin Page</h2>
+<p class="small" id="loginText">Please wait.</p>
 <label style="text-align:left;display:block">Admin Password</label><input id="pinInput" type="password" placeholder="Create admin password"><div id="confirmBox"><label style="text-align:left;display:block">Confirm Password</label><input id="confirmPinInput" type="password" placeholder="Enter password again"></div>
 <button id="loginButton" onclick="login()">Set Password and Open Admin</button>
 <p class="msg" id="loginMsg"></p>
+<p id="forgotLink" class="hidden"><button class="light" type="button" onclick="showForgot()">Forgot Password?</button></p>
+<div id="forgotBox" class="hidden" style="text-align:left;margin-top:18px">
+<h3>Reset Admin Password</h3>
+<p class="small">Enter the recovery code you saved when you set the admin password.</p>
+<label>Recovery Code</label><input id="recoveryInput" placeholder="Example: ABCD-1234-EFGH">
+<label>New Password</label><input id="resetPinInput" type="password" placeholder="Create new password">
+<label>Confirm New Password</label><input id="resetConfirmInput" type="password" placeholder="Enter new password again">
+<button type="button" onclick="resetPassword()">Reset Password</button>
+<p class="msg" id="resetMsg"></p>
+</div>
+<div id="recoveryBox" class="hidden" style="text-align:left;margin-top:18px">
+<h3>Save Your Recovery Code</h3>
+<p class="small">Save this code in a safe place. If you forget your admin password, this code will help you reset it.</p>
+<p style="font-size:22px;font-weight:700;letter-spacing:1px" id="recoveryCodeText"></p>
+<button type="button" onclick="copyRecovery()">Copy Recovery Code</button>
+<button type="button" onclick="openAdminAfterRecovery()">I Saved It, Open Admin</button>
+</div>
 </section>
 
 <section id="panel" class="hidden">
@@ -140,11 +157,12 @@ function localApi(body){
  const orders=JSON.parse(localStorage.getItem("shreeFashionOrders")||"[]");
  users.forEach(u=>{if(!x.customers.some(c=>c.email===u.email||c.phone===u.phone))x.customers.push({name:u.name,phone:u.phone,email:u.email,source:"Sign Up",createdAt:u.createdAt})});
  orders.forEach(o=>{if(!x.orders.some(y=>y.id===o.id))x.orders.push(o)});
- if(body.action==="adminSetup"){if(!x.pin)x.pin=body.pin;saveLocalStore(x);return{ok:true}}
+ if(body.action==="adminSetup"){if(!x.pin)x.pin=body.pin;x.recoveryCode="LOCAL-"+Math.random().toString(36).slice(2,10).toUpperCase();saveLocalStore(x);return{ok:true,recoveryCode:x.recoveryCode}}
  if(x.pin&&body.pin!==x.pin)throw new Error("Wrong PIN");
  if(!x.pin)x.pin=body.pin;
  if(body.action==="adminData"){saveLocalStore(x);return x}
  if(body.action==="adminSave"){x.customers=body.customers;x.orders=body.orders;x.products=body.products;x.settings=body.settings;saveLocalStore(x);localStorage.setItem("shreeFashionOrders",JSON.stringify(x.orders));return{ok:true}}
+ if(body.action==="resetPassword"){if(!x.recoveryCode||body.recoveryCode!==x.recoveryCode)throw new Error("Wrong recovery code");x.pin=body.newPin;x.recoveryCode="LOCAL-"+Math.random().toString(36).slice(2,10).toUpperCase();saveLocalStore(x);return{ok:true,recoveryCode:x.recoveryCode}}
  if(body.action==="changePin"){x.pin=body.newPin;saveLocalStore(x);return{ok:true}}
  return{ok:true};
 }
@@ -160,7 +178,7 @@ async function checkSetup(){
   document.getElementById("loginText").innerText="Enter your admin password.";
   document.getElementById("pinInput").placeholder="Admin password";
   document.getElementById("confirmBox").classList.add("hidden");
-  document.getElementById("loginButton").innerText="Open Admin Page";
+  document.getElementById("loginButton").innerText="Open Admin Page";document.getElementById("forgotLink").classList.remove("hidden");
  }
 }
 async function login(){
@@ -173,10 +191,37 @@ async function login(){
   if(!ready){
    const confirmPin=document.getElementById("confirmPinInput").value.trim();
    if(pin!==confirmPin){msg.innerText="Both passwords do not match.";return}
-   await api({action:"adminSetup",pin});
+   const setup=await api({action:"adminSetup",pin});
+   sessionStorage.setItem("shreeAdminPin",pin);
+   if(setup.recoveryCode){
+    document.getElementById("recoveryCodeText").innerText=setup.recoveryCode;
+    document.getElementById("recoveryBox").classList.remove("hidden");
+    msg.innerText="Admin password is set.";
+    msg.className="msg ok";
+    return;
+   }
   }
   sessionStorage.setItem("shreeAdminPin",pin);
   await loadData();
+ }catch(e){msg.innerText=e.message}
+}
+function showForgot(){document.getElementById("forgotBox").classList.remove("hidden")}
+async function copyRecovery(){await navigator.clipboard.writeText(document.getElementById("recoveryCodeText").innerText);alert("Recovery code copied")}
+async function openAdminAfterRecovery(){await loadData()}
+async function resetPassword(){
+ const recoveryCode=document.getElementById("recoveryInput").value.trim();
+ const newPin=document.getElementById("resetPinInput").value.trim();
+ const confirmPin=document.getElementById("resetConfirmInput").value.trim();
+ const msg=document.getElementById("resetMsg");msg.innerText="";msg.className="msg";
+ if(newPin.length<4){msg.innerText="Password must be at least 4 characters.";return}
+ if(newPin!==confirmPin){msg.innerText="Both passwords do not match.";return}
+ try{
+  const result=await api({action:"resetPassword",recoveryCode,newPin});
+  pin=newPin;sessionStorage.setItem("shreeAdminPin",pin);
+  document.getElementById("recoveryCodeText").innerText=result.recoveryCode;
+  document.getElementById("recoveryBox").classList.remove("hidden");
+  msg.innerText="Password reset done. Save the new recovery code below.";
+  msg.className="msg ok";
  }catch(e){msg.innerText=e.message}
 }
 async function loadData(){
