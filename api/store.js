@@ -77,7 +77,7 @@ export default async function handler(req, res) {
     if (body.action === "adminSetup") {
       if (data.pinHash) return res.status(400).json({ error: "Admin PIN already set" });
       const pin = clean(body.pin, 50);
-      if (pin.length < 4) return res.status(400).json({ error: "PIN kam se kam 4 number ka rakho" });
+      if (pin.length < 4) return res.status(400).json({ error: "PIN must be at least 4 numbers" });
       data.pinHash = hash(pin);
       await writeData(data);
       return res.status(200).json({ ok: true });
@@ -98,13 +98,13 @@ export default async function handler(req, res) {
     }
     if (body.action === "changePin") {
       const pin = clean(body.newPin, 50);
-      if (pin.length < 4) return res.status(400).json({ error: "PIN kam se kam 4 number ka rakho" });
+      if (pin.length < 4) return res.status(400).json({ error: "PIN must be at least 4 numbers" });
       data.pinHash = hash(pin);
       await writeData(data);
       return res.status(200).json({ ok: true });
     }
     return res.status(400).json({ error: "Wrong request" });
   } catch (error) {
-    return res.status(500).json({ error: "Data save nahi hua. Dobara try karo." });
+    return res.status(500).json({ error: "Data was not saved. Please try again." });
   }
 }
