@@ -25,10 +25,10 @@ table{width:100%;border-collapse:collapse;min-width:760px}th,td{text-align:left;
 <header><h1>Shree Fashion Admin</h1><div class="row"><a href="/">View Website</a><button class="light hidden" id="logoutBtn" onclick="logout()">Logout</button></div></header>
 <main>
 <section class="card login" id="loginCard">
-<h2 id="loginTitle">Admin Login</h2>
-<p class="small" id="loginText">Enter your admin PIN.</p>
-<input id="pinInput" type="password" inputmode="numeric" placeholder="Admin PIN">
-<button onclick="login()">Open Admin Page</button>
+<h2 id="loginTitle">Set Admin Password</h2>
+<p class="small" id="loginText">Create a password for the admin page. Remember it. You will use this password every time you open the admin page.</p>
+<label style="text-align:left;display:block">Admin Password</label><input id="pinInput" type="password" placeholder="Create admin password"><div id="confirmBox"><label style="text-align:left;display:block">Confirm Password</label><input id="confirmPinInput" type="password" placeholder="Enter password again"></div>
+<button id="loginButton" onclick="login()">Set Password and Open Admin</button>
 <p class="msg" id="loginMsg"></p>
 </section>
 
@@ -86,9 +86,9 @@ table{width:100%;border-collapse:collapse;min-width:760px}th,td{text-align:left;
 <label>Shop phone</label><input id="setPhone">
 <button onclick="saveSettings()">Save Settings</button>
 <hr>
-<h2>Admin PIN Change</h2>
-<input id="newPin" type="password" inputmode="numeric" placeholder="New PIN">
-<button class="dark" onclick="changePin()">Change PIN</button>
+<h2>Change Admin Password</h2>
+<input id="newPin" type="password" inputmode="numeric" placeholder="New admin password">
+<button class="dark" onclick="changePin()">Change Password</button>
 <hr>
 <h2>Backup</h2>
 <div class="row"><button onclick="downloadBackup()">Download Backup</button><button class="light" onclick="loadData()">Refresh Data</button></div>
@@ -134,14 +134,33 @@ function localApi(body){
  if(body.action==="changePin"){x.pin=body.newPin;saveLocalStore(x);return{ok:true}}
  return{ok:true};
 }
-async function checkSetup(){try{const r=await fetch("/api/store?action=public");const j=await r.json();if(!j.adminReady){document.getElementById("loginTitle").innerText="Create Admin PIN";document.getElementById("loginText").innerText="Remember this PIN. You will use it to open the admin page."}}catch(e){}}
+let adminReady=false;
+async function checkSetup(){
+ try{
+  const r=await fetch("/api/store?action=public");
+  const j=await r.json();
+  adminReady=Boolean(j.adminReady);
+ }catch(e){adminReady=false}
+ if(adminReady){
+  document.getElementById("loginTitle").innerText="Admin Login";
+  document.getElementById("loginText").innerText="Enter your admin password.";
+  document.getElementById("pinInput").placeholder="Admin password";
+  document.getElementById("confirmBox").classList.add("hidden");
+  document.getElementById("loginButton").innerText="Open Admin Page";
+ }
+}
 async function login(){
  pin=document.getElementById("pinInput").value.trim();
  const msg=document.getElementById("loginMsg");msg.innerText="";
+ if(pin.length<4){msg.innerText="Password must be at least 4 characters.";return}
  try{
-  let ready=false;
+  let ready=adminReady;
   try{const pub=await (await fetch("/api/store?action=public")).json();ready=pub.adminReady}catch(e){}
-  if(!ready) await api({action:"adminSetup",pin});
+  if(!ready){
+   const confirmPin=document.getElementById("confirmPinInput").value.trim();
+   if(pin!==confirmPin){msg.innerText="Both passwords do not match.";return}
+   await api({action:"adminSetup",pin});
+  }
   sessionStorage.setItem("shreeAdminPin",pin);
   await loadData();
  }catch(e){msg.innerText=e.message}
@@ -196,7 +215,7 @@ async function saveProduct(){
 }
 async function deleteProduct(i){if(confirm("Delete this product?")){data.products.splice(i,1);await saveAll()}}
 async function saveSettings(){data.settings={announcement:setAnnouncement.value.trim(),phone:setPhone.value.trim()};await saveAll();settingMsg.innerText="Settings saved";settingMsg.className="msg ok"}
-async function changePin(){try{await api({action:"changePin",pin,newPin:newPin.value.trim()});pin=newPin.value.trim();sessionStorage.setItem("shreeAdminPin",pin);settingMsg.innerText="PIN changed";settingMsg.className="msg ok"}catch(e){settingMsg.innerText=e.message}}
+async function changePin(){try{await api({action:"changePin",pin,newPin:newPin.value.trim()});pin=newPin.value.trim();sessionStorage.setItem("shreeAdminPin",pin);settingMsg.innerText="Password changed";settingMsg.className="msg ok"}catch(e){settingMsg.innerText=e.message}}
 function download(name,text,type="text/plain"){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click()}
 function csv(rows){return rows.map(r=>r.map(x=>'"'+String(x??"").replaceAll('"','""')+'"').join(",")).join("\n")}
 function exportCustomers(){download("shree-customers.csv",csv([["Name","Mobile","Email","Address","City","PIN","Source","Date"],...data.customers.map(c=>[c.name,c.phone,c.email,c.address,c.city,c.pin,c.source,c.createdAt])]),"text/csv")}
